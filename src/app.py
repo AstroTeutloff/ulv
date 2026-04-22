@@ -32,15 +32,12 @@ def create_app(
         Dash; The created app.
     """
 
-    # Do this to prevent weird crashes due to non-numeric columns.
-    numeric_df = df.select_dtypes(include="number")
-
     app = Dash()
     app.layout = __prepare_app_layout(
         [col for col in numeric_df.columns],
         id_column
     )
-    __create_click_callback(app, df[id_column])
+    __create_click_callback(app, df[id_column].name)
     __create_fig_update_callback(df, id_column)
 
     return app
@@ -120,11 +117,10 @@ def __prepare_app_layout(
             id='figure-graphic',
             figure={
                 'layout': {
-                    'autosize': False,
-                    'height': 600,
-                    'width': 600
+                    'autosize': True,
                 }
-            }
+            },
+            style={"width": "100vw", "height": "75vh"},
 
         ),
 
@@ -137,7 +133,7 @@ def __prepare_app_layout(
                 "display": "flex",
                 "flexDirection": "row",
             }
-        )
+        ),
     ])
 
 
@@ -146,6 +142,8 @@ def __create_axis_control_widget(
     axis_id: str,
     axis_log_invert_id: str,
     columns: list[str]
+
+
 ) -> list:
     """
     Helper function to create the column select widget.
@@ -185,7 +183,7 @@ def __create_axis_control_widget(
 
 def __create_click_callback(
     app: Dash,
-    object_ids: list[str]
+    copyfield_name: str
 ) -> None:
     """
     Adds the application callback for clicking on a datapoint to make its' id
@@ -195,8 +193,7 @@ def __create_click_callback(
     -----------
 
         app: Dash; the dash app
-        object_ids: list[str]; list of object ids that are to be displayed when
-            clicked on.
+        copyfield_name: str; Name that is written before the ID for the copy-field.
     """
 
     @app.callback(
@@ -204,13 +201,14 @@ def __create_click_callback(
         Input("figure-graphic", "clickData"),
         prevent_initial_call=True
     )
-    def move_clicked_point(clickData, idlist=object_ids):
-        point_index = clickData["points"][0]["pointIndex"]
-        clicked_id = idlist[point_index].astype(str)
+    def move_clicked_point(clickData, copyfield_name=copyfield_name):
+        clicked_id = clickData["points"][0]["hovertext"]
+        print(clicked_id)
+        # clicked_id = idlist[click_id].astype(str)
         return [
             html.Div(
                 [
-                    html.H4(object_ids.name + ":"),
+                    html.H4(copyfield_name + ":"),
                     html.H4(clicked_id, id="copy-id"),
                     dcc.Clipboard(
                         target_id="copy-id",
